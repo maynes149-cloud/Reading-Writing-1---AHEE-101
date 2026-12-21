@@ -15,12 +15,17 @@ textarea{width:100%;min-height:95px;border:1px solid var(--line);border-radius:9
 button{background:var(--orange);border:0;color:white;padding:12px 18px;border-radius:9px;font-weight:bold;font-size:16px;cursor:pointer;margin:6px 6px 6px 0}
 button.secondary{background:#334155}.result{font-weight:bold;font-size:18px}.correct{color:#087443}.wrong{color:#b42318}.passage{background:#f8fafc;border-left:4px solid var(--orange);padding:13px;border-radius:8px}
 .small{font-size:13px;color:var(--muted)}.hidden{display:none}.q{padding:12px 0;border-bottom:1px solid #edf0f4}.q:last-child{border:0}
+.q label.correct{background:#e8f7ee;border:2px solid #16834a;color:#087443;font-weight:bold}
+.q label.wrong{background:#fff0ef;border:2px solid #c62828;color:#b42318;font-weight:bold}
+.feedback{margin:8px 0;padding:10px;border-radius:8px;font-weight:bold}
+.feedback.correct{background:#e8f7ee;color:#087443}
+.feedback.wrong{background:#fff0ef;color:#b42318}
 @media print{button{display:none}body{background:white}.panel{box-shadow:none}}
 </style></head>
 <body>
 <header><h1>Reading & Writing 1 — Online Practice Test</h1><p>Units 1–4 • Vocabulary • Reading • Grammar • Writing</p></header>
 <main>
-<section class="panel"><h2>Test information</h2><div class="meta"><span class="pill">Units 1–4</span><span class="pill">60 auto-marked questions</span><span class="pill">15 short reading passages</span></div>
+<section class="panel"><h2>Test information</h2><div class="meta"><span class="pill">Units 1–4</span><span class="pill">85 auto-marked questions</span><span class="pill">15 short reading passages</span></div>
 <p>Choose the best answer. Your score is calculated automatically. The reading passages in this practice test are newly written and follow the themes and skills of the first four units; they are not copied from the textbook.</p>
 <p><b>Student name:</b> <input id="student" placeholder="Enter your name" style="padding:8px;border:1px solid #ccd5df;border-radius:7px"></p></section>
 <div id="exam"></div>
@@ -162,11 +167,34 @@ const passages=[
 ]]
 ];
 let answers=[];
-function addQ(text,opts,correct){let n=answers.length;answers.push(correct);return `<div class="q"><b>${n+1}. ${text}</b>${opts.map((o,i)=>`<label><input type="radio" name="q${n}" value="${i}">${o}</label>`).join("")}</div>`}
+function addQ(text,opts,correct){let n=answers.length;answers.push(correct);return `<div class="q" data-question="${n}"><b>${n+1}. ${text}</b>${opts.map((o,i)=>`<label><input type="radio" name="q${n}" value="${i}">${o}</label>`).join("")}<div class="feedback hidden" id="feedback${n}"></div></div>`}
 let out="";
 sections.forEach(s=>{out+=`<section class="panel"><h2>${s[0]}</h2>${s[1].map(q=>addQ(...q)).join("")}</section>`});
 out+=`<section class="panel"><h2>Reading comprehension — 15 short passages</h2><p>Read each passage and answer its three questions.</p>`;
 passages.forEach((p,i)=>{out+=`<h3>Passage ${i+1}: ${p[0]}</h3><div class="passage">${p[1]}</div>${p[2].map(q=>addQ(...q)).join("")}`});
 out+="</section>";document.getElementById("exam").innerHTML=out;
+
+document.getElementById("exam").addEventListener("change",function(e){
+ if(e.target.type!=="radio") return;
+ let question=e.target.closest(".q");
+ let number=Number(e.target.name.replace("q",""));
+ let selected=Number(e.target.value);
+ let correct=answers[number];
+ let feedback=question.querySelector(".feedback");
+ let labels=question.querySelectorAll("label");
+ labels.forEach(label=>label.classList.remove("correct","wrong"));
+ feedback.classList.remove("hidden","correct","wrong");
+ if(selected===correct){
+  e.target.closest("label").classList.add("correct");
+  feedback.classList.add("correct");
+  feedback.textContent="✓ Correct! Excellent answer.";
+ }else{
+  e.target.closest("label").classList.add("wrong");
+  labels[correct].classList.add("correct");
+  feedback.classList.add("wrong");
+  feedback.textContent="✗ Incorrect. The correct answer is: "+labels[correct].textContent.trim();
+ }
+});
+
 function grade(){let score=0,missing=0;answers.forEach((a,i)=>{let v=document.querySelector(`input[name=q${i}]:checked`);if(!v)missing++;else if(+v.value===a)score++});let total=answers.length;document.getElementById("score").innerHTML=`<p class="result">Your score: ${score} / ${total} (${Math.round(score/total*100)}%)</p><p>${missing?`You left ${missing} question(s) unanswered. `:""}${score>=Math.round(total*.8)?"Excellent work!":score>=Math.round(total*.6)?"Good effort. Review the questions you missed.":"Keep practicing and review the four units."}</p>`;document.getElementById("score").scrollIntoView({behavior:"smooth"});}
 </script></body></html>
